@@ -1,8 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect x="3" y="6" width="42" height="36" rx="6" fill="none" stroke="#0f1115" stroke-width="2.5"/>
-  <path d="M17 6v36" stroke="#0f1115" stroke-width="2.5"/>
-  <circle cx="10" cy="15" r="2.4" fill="#0f1115"/>
-  <circle cx="10" cy="24" r="2.4" fill="#0f1115"/>
-  <circle cx="10" cy="33" r="2.4" fill="#0f1115"/>
-  <path d="M25 18h13M25 24h13M25 30h9" stroke="#0f1115" stroke-width="2.2" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e9bff"/>
+      <stop offset="0.52" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#ff2e63"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="48" height="48" rx="11" fill="url(#tile)"/>
+  <path d="M17 9v30" stroke="#ffffff" stroke-width="2.6"/>
+  <circle cx="10.5" cy="15" r="2.3" fill="#ffffff"/>
+  <circle cx="10.5" cy="24" r="2.3" fill="#ffffff"/>
+  <circle cx="10.5" cy="33" r="2.3" fill="#ffffff"/>
+  <path d="M24 15h13M24 24h13M24 33h9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
 </svg>

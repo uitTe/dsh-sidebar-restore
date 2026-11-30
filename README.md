@@ -76,7 +76,7 @@ flowchart LR
 | `index.js` | 宿主半，只有空的 `export function apply() {}` |
 | `client.js` | 全部行为：样式注入、列宽改写、滑动动画、入口按钮、悬浮卡片、设置页签 |
 | `locale/zh.json`、`locale/en.json` | 插件在设置页的标题与描述 |
-| `icon.svg` | 48 × 48 的轨道示意图标 |
+| `icon.svg` | 48 × 48 的插件图标：蓝→紫→红霓虹渐变底、白色轨道图案 |
 | `assets/icon-180.png` | 180 × 180 的包图标（package.json 顶层 `icon` 字段指向它，插件列表与市场展示用） |
 
 `client.js` 以 `window.__ModuleLoader__.load({ id, factory() { ... } })` 注册，返回值声明 `inject: ['layout', 'slots']`（`slots` 为 1.1.0 注册设置页签所加），`apply(ctx)` 里用 `ctx.effect(fn, 'sidebar-rail')` 包住全部副作用，返回的清理函数负责摘掉样式、按钮、观察器与写在 `html`、外框上的属性。
