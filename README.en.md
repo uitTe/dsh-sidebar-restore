@@ -75,6 +75,7 @@ None of these values are exposed through Config, slot props or `ctx.layout`, so 
 | `client.js` | All behavior: style injection, column rewriting, slide animation, entry button, flyout card, settings section |
 | `locale/zh.json`, `locale/en.json` | The plugin's title and description on the settings page |
 | `icon.svg` | 48 × 48 rail pictogram |
+| `assets/icon-180.png` | 180 × 180 package icon (the top-level `icon` field in `package.json` points at it; used by the plugin list and the market page) |
 
 `client.js` registers through `window.__ModuleLoader__.load({ id, factory() { ... } })` and returns `inject: ['layout', 'slots']` (`slots` was added in 1.1.0 to register the settings section). Inside `apply(ctx)`, all side effects are wrapped in `ctx.effect(fn, 'sidebar-rail')`; the returned cleanup removes the styles, the button, the observers and the attributes written on `html` and the frame.
 
