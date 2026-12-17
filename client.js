@@ -174,15 +174,49 @@ window.__ModuleLoader__.load({
 
       /* 新建会话的底色再加一道保险：行盒子本身、以及按钮的悬停/聚焦态
          在轨道里都不许带底色——宽态的 elevated 底色或 hover 洗色一旦
-         漏进来，图标背后就会留下一块方形色块（1.1.1 实机反馈）。 */
+         漏进来，图标背后就会留下一块方形色块（1.1.1 实机反馈）。
+         1.1.4 实机定位（2026-12-17）：那块灰色圆角底是壁纸玻璃插件
+         dsh-plugin-wallpaper-engine-glass 的胶囊规则
+         body:not([data-we-off-capsule])[data-we-glass-page]
+         [data-we-thinking-glass] [data-slot="sidebar"]
+         [class*="_newSessionRow"] button[class*="_newSession"]
+         { background: var(--we-capsule-glass-fill) !important;
+           backdrop-filter: blur saturate brightness }
+         特异性 (0,6,2)、悬停态 (0,7,2)。它另一个直子变体带
+         :not([class*="_collapsed"]) 排除了收起态，行盒子变体漏了排除，
+         于是轨道里 ⊕ 独带一块玻璃底。下面的选择器把 html 属性与按钮
+         class 属性各叠一层，抬到 (0,7,2) / 悬停 (0,8,2) 压过它，
+         并连 backdrop-filter 一并归零（只清 background 时玻璃的
+         blur/brightness 仍会在壁纸上留一块）。只作用于轨道态，
+         展开态的玻璃胶囊不受影响。 */
       html[data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] [class*="_newSessionRow"] {
         background: transparent !important;
       }
 
-      html[data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"]:hover,
-      html[data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"]:focus-visible {
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"],
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"] *,
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"]::before,
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"]::after,
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"] *::before,
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"] *::after {
         background: transparent !important;
         background-color: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+
+      /* 悬停/聚焦不许透明到底：宿主收起态本有
+         .collapsed .newSession:hover 用 interactive-bg-hover，
+         与面板行悬停同色；这里在压过玻璃悬停规则的同时把宿主
+         的悬停底色还回去，只继续禁玻璃模糊。 */
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"]:hover,
+      html[data-windows-titlebar][data-windows-titlebar] ${RAIL_STATE} > [class*="_sidebarCol"] button[class*="_newSession"][class*="_newSession"][class*="_newSession"]:focus-visible {
+        background: var(--dsw-alias-interactive-bg-hover) !important;
+        background-color: var(--dsw-alias-interactive-bg-hover) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
 
       /* 轨道里图标之间不留间隔：宿主收起态给面板列表设了 12px 行距，新建会话与面板列表
@@ -505,8 +539,21 @@ window.__ModuleLoader__.load({
         overflow: hidden !important;
         align-items: stretch !important;
         /* 背景优先用「侧边栏设置」里的自定义色（--sidebar-restore-bg，
-           1.1.0），没设时回落宿主的侧栏填充色，行为与之前一致 */
-        background: var(--sidebar-restore-bg, var(--dsw-specific-sidebar-fill)) !important;
+           1.1.0），没设时回落宿主的侧栏填充色。但卡片是浮在内容之上的
+           浮层，自定义透明度或玻璃主题把填充色调透时，卡片会与下层
+           内容糊在一起分不清（2026-12-17 实机截图：壁纸文字直接透过
+           卡片）。卡片底色的不透明度因此单独可调（设置页「工作区卡片
+           不透明度」，默认 92%，--sidebar-restore-flyout-alpha），
+           用相对颜色语法只换 alpha、保留色相，再加 backdrop 模糊与
+           描边和下层拉开。第一条 background 是不支持相对颜色语法时
+           的回落（自定义色叠在宿主填充色上）。 */
+        background:
+          linear-gradient(var(--sidebar-restore-flyout-bg, var(--sidebar-restore-bg, transparent)), var(--sidebar-restore-flyout-bg, var(--sidebar-restore-bg, transparent))),
+          var(--dsw-specific-sidebar-fill) !important;
+        background: rgb(from var(--sidebar-restore-flyout-bg, var(--sidebar-restore-bg, var(--dsw-specific-sidebar-fill))) r g b / var(--sidebar-restore-flyout-alpha, 0.92)) !important;
+        backdrop-filter: blur(16px) saturate(1.2) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
+        border: 0.5px solid var(--dsw-alias-border-l3) !important;
         border-radius: var(--dsw-radius-md) !important;
         box-shadow: 0 8px 32px #0000002e !important;
       }
@@ -771,6 +818,9 @@ window.__ModuleLoader__.load({
     });
     const bgColor = createSidebarColor('dsh-sidebar-restore:sidebar-bg', '--sidebar-restore-bg', 'data-sidebar-restore-bg');
     const fgColor = createSidebarColor('dsh-sidebar-restore:sidebar-fg', '--sidebar-restore-fg', 'data-sidebar-restore-fg');
+    /* 工作区卡片背景色（1.1.4）：单独存，未设置时卡片跟随侧边栏
+       （自定义背景色或宿主填充色）；不透明度由下面的滑杆单独管。 */
+    const flyoutColor = createSidebarColor('dsh-sidebar-restore:flyout-bg', '--sidebar-restore-flyout-bg', 'data-sidebar-restore-flyout-bg');
     const readSidebarBg = bgColor.read;
     /* 背景透明度（1.1.0 补）：与背景色分开存，刷背景时合成 rgba；
        背景色的 paint 因此不用通用版，要把透明度算进去。 */
@@ -801,6 +851,24 @@ window.__ModuleLoader__.load({
     };
     const readSidebarFg = fgColor.read;
     const paintSidebarFg = fgColor.paint;
+
+    /* 工作区卡片不透明度（1.1.4）：轨道悬停展开的浮卡底色单独调，
+       默认 92%，与侧栏背景透明度互不影响；刷到 html 变量上，
+       卡片规则用相对颜色语法取色相、换 alpha。 */
+    const FLYOUT_ALPHA_KEY = 'dsh-sidebar-restore:flyout-opacity';
+    const FLYOUT_ALPHA_DEFAULT = 92;
+    const readFlyoutAlpha = () => {
+      try {
+        const n = Number.parseInt(window.localStorage.getItem(FLYOUT_ALPHA_KEY) || String(FLYOUT_ALPHA_DEFAULT), 10);
+        return Number.isFinite(n) ? Math.min(100, Math.max(20, n)) : FLYOUT_ALPHA_DEFAULT;
+      } catch { return FLYOUT_ALPHA_DEFAULT; }
+    };
+    const storeFlyoutAlpha = (pct) => {
+      try { window.localStorage.setItem(FLYOUT_ALPHA_KEY, String(pct)); } catch { /* 忽略 */ }
+    };
+    const paintFlyoutAlpha = (pct) => {
+      document.documentElement.style.setProperty('--sidebar-restore-flyout-alpha', String(pct / 100));
+    };
 
     /* 简洁轨道开关：与颜色一样存 localStorage，启用时 html 打标记。 */
     const MINIMAL_STORAGE_KEY = 'dsh-sidebar-restore:minimal-rail';
@@ -888,6 +956,9 @@ window.__ModuleLoader__.load({
       const [panels] = ReactLib.useState(() => listSidebarPanels().map(p => p.key));
       const [hiddenPanels, setHiddenPanels] = ReactLib.useState(() => readHiddenPanels());
       const [bgAlpha, setBgAlpha] = ReactLib.useState(() => readBgAlpha());
+      const [flyoutAlpha, setFlyoutAlpha] = ReactLib.useState(() => readFlyoutAlpha());
+      const [flyoutBg, setFlyoutBg] = ReactLib.useState(() => flyoutColor.read());
+      const [flyoutBgHex, setFlyoutBgHex] = ReactLib.useState(() => flyoutColor.read());
       const fieldStyle = { padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(140,140,140,.4)', background: 'transparent', color: 'inherit', fontSize: 13 };
       /* 背景色要连透明度一起刷，不走通用 set */
       const applyBg = (v) => {
@@ -897,6 +968,7 @@ window.__ModuleLoader__.load({
         setBg(v); setBgHex(v);
       };
       const applyFg = (v) => { fgColor.set(v); setFg(v); setFgHex(v); };
+      const applyFlyoutBg = (v) => { flyoutColor.set(v); setFlyoutBg(v); setFlyoutBgHex(v); };
       const applyCombo = (c) => {
         storeBgAlpha(c.alpha); setBgAlpha(c.alpha);
         applyBg(c.bg);
@@ -906,13 +978,17 @@ window.__ModuleLoader__.load({
       const resetAll = () => {
         applyBg('');
         applyFg('');
+        applyFlyoutBg('');
+        storeFlyoutAlpha(FLYOUT_ALPHA_DEFAULT);
+        paintFlyoutAlpha(FLYOUT_ALPHA_DEFAULT);
+        setFlyoutAlpha(FLYOUT_ALPHA_DEFAULT);
         setMinimalRail(false); setMinimal(false);
         try { window.localStorage.removeItem(HIDDEN_PANELS_KEY); } catch { /* 忽略 */ }
         applyHiddenPanels();
         setHiddenPanels([]);
       };
       /* 一组颜色设置：标题、色块、取色器与十六进制输入、恢复默认、状态行 */
-      const group = ({ title, presets, custom, hex, setHex, apply }) => {
+      const group = ({ title, presets, custom, hex, setHex, apply, followLabel, followStatus }) => {
         const choose = (value) => apply(value);
         const commitHex = () => {
           const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -925,7 +1001,7 @@ window.__ModuleLoader__.load({
             presets.map((value) => h('button', {
               key: value || 'theme',
               type: 'button',
-              title: value || (zh ? '跟随主题' : 'Follow theme'),
+              title: value || followLabel || (zh ? '跟随主题' : 'Follow theme'),
               onClick: () => choose(value),
               style: {
                 width: 30, height: 30, borderRadius: 8, cursor: 'pointer', padding: 0,
@@ -952,7 +1028,7 @@ window.__ModuleLoader__.load({
           h('div', { style: { fontSize: 12, opacity: 0.65 } },
             custom
               ? (zh ? `当前自定义颜色：${custom}` : `Current custom color: ${custom}`)
-              : (zh ? '当前跟随主题（未自定义）' : 'Currently following the theme (no custom color)')));
+              : (followStatus || (zh ? '当前跟随主题（未自定义）' : 'Currently following the theme (no custom color)'))));
       };
       return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 520, padding: '4px 0' } },
         h('div', { style: { fontSize: 15, fontWeight: 600 } }, zh ? '侧边栏设置' : 'Sidebar settings'),
@@ -994,8 +1070,29 @@ window.__ModuleLoader__.load({
             h('span', { style: { fontSize: 12.5, fontFamily: 'ui-monospace, monospace' } }, `${bgAlpha}%`)),
           h('div', { style: { fontSize: 12, opacity: 0.65, lineHeight: 1.6 } },
             zh
-              ? '100% 为完全不透明；调低后侧边栏与悬浮卡片会透出后面的壁纸。已设置背景颜色时生效。'
-              : '100% is fully opaque. Lower it to let the wallpaper show through the sidebar and the flyout card. Applies once a background color is set.')),
+              ? '100% 为完全不透明；调低后侧边栏会透出后面的壁纸。已设置背景颜色时生效。工作区卡片的不透明度在下面单独调。'
+              : '100% is fully opaque. Lower it to let the wallpaper show through the sidebar. Applies once a background color is set. The workspace card has its own opacity below.')),
+        group({
+          title: zh ? '工作区卡片背景颜色' : 'Workspace card background',
+          presets: BG_PRESETS,
+          custom: flyoutBg, hex: flyoutBgHex, setHex: setFlyoutBgHex,
+          apply: applyFlyoutBg,
+          followLabel: zh ? '跟随侧边栏' : 'Follow sidebar',
+          followStatus: zh ? '当前跟随侧边栏背景（未单独设置）' : 'Currently following the sidebar background',
+        }),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+          h('div', { style: { fontSize: 13, fontWeight: 600 } }, zh ? '工作区卡片不透明度' : 'Workspace card opacity'),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
+            h('input', {
+              type: 'range', min: 20, max: 100, step: 1, value: flyoutAlpha,
+              onChange: (e) => { const v = Number(e.target.value); setFlyoutAlpha(v); storeFlyoutAlpha(v); paintFlyoutAlpha(v); },
+              style: { flex: '0 0 220px', cursor: 'pointer', margin: 0 },
+            }),
+            h('span', { style: { fontSize: 12.5, fontFamily: 'ui-monospace, monospace' } }, `${flyoutAlpha}%`)),
+          h('div', { style: { fontSize: 12, opacity: 0.65, lineHeight: 1.6 } },
+            zh
+              ? '收起轨道时悬停展开的工作区卡片底色不透明度，默认 92%。卡片浮在内容之上，调太低会与下层糊在一起；与上面的背景透明度互不影响。'
+              : 'Opacity of the workspace card that flies out from the collapsed rail. Default 92%. The card floats above your content, so very low values blend into what is underneath. Independent of the background opacity above.')),
         group({
           title: zh ? '文字与图标颜色' : 'Text & icon color',
           presets: FG_PRESETS,
@@ -1032,12 +1129,12 @@ window.__ModuleLoader__.load({
                   }),
                   key)))),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
-          h('button', { type: 'button', onClick: resetAll, style: { ...fieldStyle, cursor: 'pointer' } },
+          h('button', { type: 'button', onClick: resetAll, style: { ...fieldStyle, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 } },
             zh ? '全部恢复默认' : 'Reset all to defaults'),
           h('span', { style: { fontSize: 12, opacity: 0.65 } },
             zh
-              ? '背景颜色、文字/图标颜色、透明度、简洁轨道与单独隐藏全部清空。'
-              : 'Clears the background color, text/icon color, opacity, minimal rail and per-panel hiding.')));
+              ? '背景颜色、文字/图标颜色、透明度、卡片背景与不透明度、简洁轨道与单独隐藏全部清空。'
+              : 'Clears the background color, text/icon color, opacity, card background and opacity, minimal rail and per-panel hiding.')));
     }
 
     return {
@@ -1059,6 +1156,8 @@ window.__ModuleLoader__.load({
           paintSidebarBg(readSidebarBg());
           paintSidebarFg(readSidebarFg());
           paintMinimalRail(readMinimalRail());
+          flyoutColor.paint(flyoutColor.read());
+          paintFlyoutAlpha(readFlyoutAlpha());
 
           /* 工作区入口按钮：先建好，挂载位置由 mountEntry 按侧栏根容器决定 */
           const entry = document.createElement('button');

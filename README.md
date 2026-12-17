@@ -4,7 +4,7 @@
 
 Windows 桌面端收起侧边栏后，布局把首列轨道算成 `0px`，整列消失；本插件把这一列还原成 56px 图标竖条，让面板、新建会话、工作区入口与底部两行在收起态仍然可点。工作区入口用文件夹图标取代原来的搜索盒，指针悬停时在轨道右侧浮出一张工作区会话卡片。1.1.0 起另在设置页注册「侧边栏设置」页签，可自定义侧边栏的背景色与文字/图标颜色，并可精简收起态轨道上显示的图标。
 
-<p align="center"><img src="assets/icon-180.png" width="120" alt="插件图标"> <img src="assets/screenshot-rail.png" width="600" alt="实机截图：收起态的图标轨道"></p>
+<p align="center"><img src="assets/icon-180.png" width="120" alt="插件图标"> <img src="assets/screenshot-rail.png" width="300" alt="实机截图：收起态图标轨道与悬停展开的工作区卡片"></p>
 
 ## 安装
 
@@ -28,8 +28,11 @@ Install (Windows desktop client): enable the `dsh` command from the app's Applic
 
 插件经官方 `settings.section` 槽位在设置页左侧导航注册「侧边栏设置」页签（id `sidebar-restore`），与其它插件的自加页签同一机制，中英文随界面语言切换。页签内各组设置全部存 `localStorage`、即时生效、刷新后保持，页签底部有「全部恢复默认」一次清掉所有设置：
 
+<p align="center"><img src="assets/screenshot-settings.png" width="640" alt="侧边栏设置页签：配色组合、背景颜色与透明度、工作区卡片背景颜色与不透明度"></p>
+
 - **配色组合**：页签顶部四套预设，一键同时套用背景色、文字/图标色与透明度——朋克霓虹（深紫 `#160a2e` / 青 `#00e5ff` / 85%）、霓虹粉蓝（朋克蓝 `#0a1638` / 粉 `#ff2ea6` / 88%）、午夜蓝（`#111827` / `#e5e7eb` / 94%）、暖纸（`#fdf6e3` / `#3f3f46` / 100%）。套用后仍可再单独微调每一项。
-- **背景颜色**（键 `dsh-sidebar-restore:sidebar-bg`）：10 个预设色块（首个为跟随主题）、取色器、十六进制输入与恢复默认。同时作用于停靠侧边栏、收起轨道与工作区悬浮卡片三处。其下另有**背景透明度**滑杆（键 `dsh-sidebar-restore:sidebar-bg-alpha`，0–100%），侧栏与卡片一起透，配自定义壁纸时可把壁纸透出来；背景组恢复默认时透明度一并归 100%。
+- **背景颜色**（键 `dsh-sidebar-restore:sidebar-bg`）：10 个预设色块（首个为跟随主题）、取色器、十六进制输入与恢复默认。同时作用于停靠侧边栏、收起轨道与工作区悬浮卡片三处。其下另有**背景透明度**滑杆（键 `dsh-sidebar-restore:sidebar-bg-alpha`，0–100%），调低后侧栏透出后面的壁纸；背景组恢复默认时透明度一并归 100%。
+- **工作区卡片背景颜色**（键 `dsh-sidebar-restore:flyout-bg`）：同款色组，首个色块为跟随侧边栏（默认）；单独设色后悬停展开的工作区卡片用自己的底色。其下**工作区卡片不透明度**滑杆（键 `dsh-sidebar-restore:flyout-opacity`，20–100%，默认 92%）单独管卡片底色不透明度，与背景透明度互不影响——卡片浮在内容之上，默认不全透，免得与下层糊在一起。
 - **文字与图标颜色**（键 `dsh-sidebar-restore:sidebar-fg`）：与背景色独立的一组，整列文字与图标一起换色，次级文字自动压暗一档保留主次层次；新建会话按钮的填充改用自定义色的淡色调，避免深底浅字或白底白字看不清。
 - **精简轨道**：「简洁轨道」开关（键 `dsh-sidebar-restore:minimal-rail`）打开后，收起态只保留鲸鱼标志、新建会话、工作区入口与个人头像，中间整段面板隐藏；其下另有「单独隐藏图标」清单——动态读取当前侧栏实际装有的面板逐项列出复选框（键 `dsh-sidebar-restore:hidden-panels`），勾选的面板只在收起态隐藏，停靠态不受影响。
 
