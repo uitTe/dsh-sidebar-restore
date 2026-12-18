@@ -517,6 +517,17 @@ window.__ModuleLoader__.load({
         border-right: 0.5px solid var(--dsw-alias-border-l3) !important;
       }
 
+      /* 悬浮态只留轨道与工作区卡片：第三方插件往侧栏根容器或滚动区
+         另挂的面板（会话页签之类）在宿主展开态会整块露出来，压在卡片
+         上方且宽度不对（2026-12-18 实机）。宿主自带四段与轨道入口
+         之外的直属子元素一律藏掉，收起/展开的正常侧栏不受影响。 */
+      :is([data-rail-flyout], [data-rail-settling]) > [class*="_sidebarCol"] > [data-slot="sidebar"] > [class*="_root"]
+        > :not([class*="_logoRow"]):not([class*="_newSessionRow"]):not([class*="_scrollRegion"]):not([class*="_footArea"]),
+      :is([data-rail-flyout], [data-rail-settling]) > [class*="_sidebarCol"] [class*="_scrollArea"]
+        > :not([class*="_panelList"]):not([class*="_regionArea"]):not([data-rail-workspace-button]) {
+        display: none !important;
+      }
+
       /* 工作区卡片独立于侧栏：脱离流式排布，从文件夹入口右侧展开，
          上下各留一段边距，圆角与阴影表明它是浮层而不是侧栏的一部分。
          _regionArea 是根容器里 _scrollRegion > _scrollArea 的深度后代，
@@ -556,6 +567,42 @@ window.__ModuleLoader__.load({
         border: 0.5px solid var(--dsw-alias-border-l3) !important;
         border-radius: var(--dsw-radius-md) !important;
         box-shadow: 0 8px 32px #0000002e !important;
+      }
+
+      /* 壁纸玻璃插件（dsh-plugin-wallpaper-engine-glass）接管左侧栏时，
+         侧栏底不是宿主填充色：它把 --dsw-specific-sidebar-fill 置为
+         transparent，改在侧栏列上用 color-mix 配方（可读性地板 +
+         玻璃色 @ 左栏透明度）+ 釉光渐变，模糊由根级装饰板承担。
+         上面的卡片规则回落到 transparent 后按相对颜色换 alpha，
+         等于给卡片刷一层黑色，与侧栏主体对不上（2026-12-18 实机
+         截图）。侧栏主体的紫红斜纹本就是壁纸透过透明列——「跟随
+         侧边栏」要跟的是这个透明列本身。卡片未单独设色、侧栏也
+         未设自定义色（即默认跟随态）时，卡片底色同样透明，只保留
+         玻璃的釉光渐变与左栏模糊半径，壁纸透过来与侧栏一致；
+         此模式下「工作区卡片不透明度」滑杆不参与。设了任一自定
+         义色则整条不匹配，回到上面的自定义色逻辑。 */
+      html:not([data-sidebar-restore-bg]):not([data-sidebar-restore-flyout-bg])
+        body[data-we-glass-page]
+        [data-rail-flyout] > [class*="_sidebarCol"] > [data-slot="sidebar"] > [class*="_root"] [class*="_regionArea"] {
+        --we-glass-fidelity: var(--we-left-sidebar-fidelity);
+        --we-readability-floor: calc(var(--we-readability-floor-base) * var(--we-glass-fidelity, 1));
+        background-color: transparent !important;
+        /* 斜纹是壁纸插件的主题底纹变量 --we-base-overlay-*，画在侧栏
+           槽位上（非全窗覆盖）；卡片读同一组变量，重启后也跟得上 */
+        background-image: linear-gradient(180deg,
+          rgba(255, 255, 255, var(--we-panel-sheen-a, 0.07)) 0%,
+          rgba(255, 255, 255, var(--we-panel-sheen-b, 0.02)) 38%,
+          rgba(255, 255, 255, var(--we-panel-sheen-c, 0.03)) 100%),
+          var(--we-base-overlay-bg, none) !important;
+        background-size: 100% 100%, var(--we-base-overlay-size, 100% 100%) !important;
+        background-repeat: no-repeat, var(--we-base-overlay-repeat, no-repeat) !important;
+        backdrop-filter: blur(var(--we-left-sidebar-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01) !important;
+        -webkit-backdrop-filter: blur(var(--we-left-sidebar-blur, 16px)) saturate(var(--we-saturate, 1.8)) brightness(var(--we-glass-brightness, 1.04)) contrast(1.01) !important;
+      }
+      html:not([data-sidebar-restore-bg]):not([data-sidebar-restore-flyout-bg])
+        body[data-ds-dark-theme][data-we-glass-page]
+        [data-rail-flyout] > [class*="_sidebarCol"] > [data-slot="sidebar"] > [class*="_root"] [class*="_regionArea"] {
+        background-color: transparent !important;
       }
 
       /* 收起过渡时移除工作区区域的排布空间，避免列表闪进轨道或挤动图标 */
@@ -1091,8 +1138,8 @@ window.__ModuleLoader__.load({
             h('span', { style: { fontSize: 12.5, fontFamily: 'ui-monospace, monospace' } }, `${flyoutAlpha}%`)),
           h('div', { style: { fontSize: 12, opacity: 0.65, lineHeight: 1.6 } },
             zh
-              ? '收起轨道时悬停展开的工作区卡片底色不透明度，默认 92%。卡片浮在内容之上，调太低会与下层糊在一起；与上面的背景透明度互不影响。'
-              : 'Opacity of the workspace card that flies out from the collapsed rail. Default 92%. The card floats above your content, so very low values blend into what is underneath. Independent of the background opacity above.')),
+              ? '收起轨道时悬停展开的工作区卡片底色不透明度，默认 92%。卡片浮在内容之上，调太低会与下层糊在一起；与上面的背景透明度互不影响。装有壁纸玻璃插件且卡片跟随侧边栏时，卡片直接套用玻璃的左栏配方，此滑杆不参与。'
+              : 'Opacity of the workspace card that flies out from the collapsed rail. Default 92%. The card floats above your content, so very low values blend into what is underneath. Independent of the background opacity above. When the wallpaper glass plugin is active and the card follows the sidebar, the card uses the glass left-sidebar recipe and this slider does not apply.')),
         group({
           title: zh ? '文字与图标颜色' : 'Text & icon color',
           presets: FG_PRESETS,
@@ -1329,7 +1376,74 @@ window.__ModuleLoader__.load({
            * 顺带把入口在收起轨道里的纵向位置记进 --rail-entry-top：
            * 卡片展开时入口靠它钉回原位，只在它处于流式排布时才采信，
            * 钉住后的矩形是定位结果而不是轨道位置，不能拿来更新。 */
+          /* 卡片跟随侧边栏背景（默认态）：第三方主题/玻璃插件给侧栏列
+             画的底（斜纹、渐变、染色）只作用在侧栏列与边框上，不覆盖
+             整个窗口，卡片靠 CSS 回落宿主填充色跟不出来。跟随态下把
+             侧栏列（或根容器）实际算出的 background 原样复制到卡片
+             内联样式上，谁画的都跟得上；设了自定义色则清掉内联、
+             回到样式表逻辑。schedulePosition 每帧调用，值没变不写。 */
+          let flyoutBgCopied = '';
+          function syncFlyoutBackground() {
+            /* 侧栏里可能不止一个 _regionArea（第三方插件另挂的面板也用
+               这个类名），只认装着工作区列表的那一个，免得把背景复制
+               到人家面板上、凭空多出一块。 */
+            const regions = [...document.querySelectorAll('[data-slot="sidebar"] > [class*="_root"] [class*="_regionArea"]')];
+            const card = regions.find((el) => el.querySelector('[class*="_treeBody"], [class*="_listArea"]'))
+              ?? regions[0] ?? null;
+            if (card === null) return;
+            const html = document.documentElement;
+            /* 只在悬浮态复制：展开/收起的正常侧栏里工作区区域本就跟
+               侧栏一体，内联复制反而会把启动瞬间算出的暗色钉死在它
+               身上，重启后第一次打开背景不对（2026-12-18 实机）。 */
+            const follow = frame !== null
+              && (frame.hasAttribute('data-rail-flyout') || frame.hasAttribute('data-rail-settling'))
+              && !html.hasAttribute('data-sidebar-restore-bg')
+              && !html.hasAttribute('data-sidebar-restore-flyout-bg');
+            let next = '';
+            if (follow) {
+              const sources = [
+                document.querySelector('[data-slot="sidebar"]'),
+                document.querySelector('[class*="_sidebarCol"]'),
+                document.querySelector('[data-slot="sidebar"] > [class*="_root"]'),
+              ];
+              for (const el of sources) {
+                if (el === null) continue;
+                const cs = getComputedStyle(el);
+                const hasImage = cs.backgroundImage && cs.backgroundImage !== 'none';
+                const hasColor = cs.backgroundColor
+                  && cs.backgroundColor !== 'transparent'
+                  && cs.backgroundColor !== 'rgba(0, 0, 0, 0)';
+                if (!hasImage && !hasColor) continue;
+                next = [
+                  cs.backgroundColor, cs.backgroundImage, cs.backgroundSize,
+                  cs.backgroundPosition, cs.backgroundRepeat,
+                  cs.backdropFilter && cs.backdropFilter !== 'none' ? cs.backdropFilter : '',
+                ].join('|');
+                break;
+              }
+            }
+            if (next === flyoutBgCopied) return;
+            flyoutBgCopied = next;
+            const props = ['background-color', 'background-image', 'background-size',
+              'background-position', 'background-repeat', 'backdrop-filter', '-webkit-backdrop-filter'];
+            if (!next) {
+              for (const p of props) card.style.removeProperty(p);
+              return;
+            }
+            const [color, image, size, position, repeat, backdrop] = next.split('|');
+            card.style.setProperty('background-color', color, 'important');
+            card.style.setProperty('background-image', image, 'important');
+            card.style.setProperty('background-size', size, 'important');
+            card.style.setProperty('background-position', position, 'important');
+            card.style.setProperty('background-repeat', repeat, 'important');
+            if (backdrop) {
+              card.style.setProperty('backdrop-filter', backdrop, 'important');
+              card.style.setProperty('-webkit-backdrop-filter', backdrop, 'important');
+            }
+          }
+
           function syncFlyoutTop() {
+            syncFlyoutBackground();
             const root = document.querySelector('[data-slot="sidebar"] > [class*="_root"]');
             if (root === null || !entry.isConnected) return;
             const base = root.getBoundingClientRect().top;
@@ -1374,6 +1488,7 @@ window.__ModuleLoader__.load({
             expandedByFlyout = true;
             ctx.layout.toggleSidebar();
             rewrite();
+            syncFlyoutBackground();
           }
 
           /** 收起卡片并保持轨道样式，直到宿主确认回到收起态。 */
